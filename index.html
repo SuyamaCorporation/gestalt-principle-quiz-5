@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ゲシュタルト原理クイズ 5種</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: 'Hiragino Sans', 'Meiryo', sans-serif; }
+  .badge-glow { box-shadow: 0 0 20px rgba(251, 191, 36, 0.7); }
+  .option-btn:disabled { cursor: default; }
+  .option-btn.correct { background-color: #22c55e !important; color: white !important; border-color: #22c55e !important; }
+  .option-btn.wrong { background-color: #ef4444 !important; color: white !important; border-color: #ef4444 !important; }
+</style>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen">
+
+<div id="app" class="max-w-3xl mx-auto p-4">
+
+  <!-- ヘッダー -->
+  <header class="text-center py-6">
+    <h1 class="text-3xl font-bold text-purple-400 mb-1">ゲシュタルト原理クイズ</h1>
+    <p class="text-gray-400 text-sm">認知心理学 · 知覚の5原理 · 15問</p>
+  </header>
+
+  <!-- スタート画面 -->
+  <div id="screen-start" class="text-center space-y-6">
+    <div class="bg-gray-900 rounded-2xl p-6 text-left space-y-3">
+      <h2 class="text-xl font-semibold text-purple-300 mb-3">ゲシュタルト原理とは？</h2>
+      <div class="grid grid-cols-1 gap-2 text-sm">
+        <div class="flex items-start gap-2 bg-gray-800 rounded-lg p-3">
+          <span class="text-2xl">🔵</span>
+          <div><strong class="text-blue-400">近接の原理</strong><br><span class="text-gray-400">近くにある要素は同じグループとして知覚される</span></div>
+        </div>
+        <div class="flex items-start gap-2 bg-gray-800 rounded-lg p-3">
+          <span class="text-2xl">🟢</span>
+          <div><strong class="text-green-400">類同の原理</strong><br><span class="text-gray-400">似た形や色の要素は同じグループとして知覚される</span></div>
+        </div>
+        <div class="flex items-start gap-2 bg-gray-800 rounded-lg p-3">
+          <span class="text-2xl">🟡</span>
+          <div><strong class="text-yellow-400">閉合の原理</strong><br><span class="text-gray-400">不完全な図形でも閉じた形として補完して知覚される</span></div>
+        </div>
+        <div class="flex items-start gap-2 bg-gray-800 rounded-lg p-3">
+          <span class="text-2xl">🟠</span>
+          <div><strong class="text-orange-400">連続の原理</strong><br><span class="text-gray-400">連続した方向に並ぶ要素は一体として知覚される</span></div>
+        </div>
+        <div class="flex items-start gap-2 bg-gray-800 rounded-lg p-3">
+          <span class="text-2xl">🔴</span>
+          <div><strong class="text-red-400">主体と背景の原理</strong><br><span class="text-gray-400">図と地を切り替えて異なるものを知覚できる</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 過去成績 -->
+    <div id="past-record" class="bg-gray-900 rounded-xl p-4 hidden">
+      <p class="text-sm text-gray-400">前回成績: <span id="past-score" class="text-purple-300 font-bold"></span></p>
+    </div>
+
+    <button id="btn-start" class="bg-purple-600 hover:bg-purple-500 text-white font-bold py-3 px-10 rounded-full text-lg transition-colors" onclick="startQuiz()">
+      クイズを始める
+    </button>
+  </div>
+
+  <!-- クイズ画面 -->
+  <div id="screen-quiz" class="hidden space-y-4">
+    <div class="flex items-center justify-between bg-gray-900 rounded-xl p-3">
+      <span class="text-sm text-gray-400">問題 <span id="q-num" class="text-white font-bold">1</span> / 15</span>
+      <div class="flex gap-1" id="progress-dots"></div>
+      <span class="text-sm text-gray-400">スコア: <span id="q-score" class="text-purple-300 font-bold">0</span></span>
+    </div>
+
+    <div class="bg-gray-900 rounded-2xl p-4">
+      <p class="text-sm text-gray-400 mb-3" id="q-instruction">この図はどのゲシュタルト原理を示していますか？</p>
+      <div id="svg-container" class="flex justify-center mb-4 bg-gray-800 rounded-xl p-4" aria-label="ゲシュタルト原理の図" role="img"></div>
+      <p id="q-hint" class="text-xs text-gray-500 text-center italic"></p>
+    </div>
+
+    <div id="options-grid" class="grid grid-cols-2 gap-3" role="group" aria-label="選択肢"></div>
+
+    <div id="explanation-box" class="hidden bg-gray-900 border border-purple-700 rounded-xl p-4">
+      <p class="text-sm font-semibold text-purple-300 mb-1" id="exp-title"></p>
+      <p class="text-sm text-gray-300" id="exp-text"></p>
+    </div>
+
+    <button id="btn-next" class="hidden w-full bg-purple-600 hover:bg-purple-500 text-white font-bold py-3 rounded-xl transition-colors" onclick="nextQuestion()">
+      次の問題 →
+    </button>
+  </div>
+
+  <!-- 結果画面 -->
+  <div id="screen-result" class="hidden text-center space-y-6">
+    <div id="badge-master" class="hidden">
+      <div class="badge-glow inline-block bg-yellow-500 text-yellow-900 font-bold text-2xl px-8 py-4 rounded-full mb-2">
+        🏆 ゲシュタルト達人
+      </div>
+      <p class="text-yellow-400 text-sm">全問正解！知覚の達人です！</p>
+    </div>
+
+    <div class="bg-gray-900 rounded-2xl p-6">
+      <p class="text-gray-400 mb-2">最終スコア</p>
+      <p class="text-6xl font-bold text-purple-400" id="final-score"></p>
+      <p class="text-gray-400 mt-1">/ 15問</p>
+      <div class="mt-4 w-full bg-gray-700 rounded-full h-3">
+        <div id="result-bar" class="bg-purple-500 h-3 rounded-full transition-all duration-700"></div>
+      </div>
+      <p class="text-sm text-gray-400 mt-2" id="result-msg"></p>
+    </div>
+
+    <div class="bg-gray-900 rounded-xl p-4 text-left">
+      <h3 class="text-sm font-semibold text-gray-300 mb-3">原理別 正解率</h3>
+      <div id="breakdown" class="space-y-2 text-sm"></div>
+    </div>
+
+    <div class="bg-gray-900 rounded-xl p-4 text-left text-sm space-y-2">
+      <h3 class="font-semibold text-purple-300 mb-2">科学的背景（公知 認知心理学）</h3>
+      <p class="text-gray-400">ゲシュタルト心理学はマックス・ヴェルトハイマーらが20世紀初頭に提唱した知覚理論です。「全体は部分の総和以上」という命題のもと、視覚情報処理のパターンを体系化しました。UI/UXデザインや情報設計の基礎として現在も広く応用されています。</p>
+    </div>
+
+    <button class="bg-purple-600 hover:bg-purple-500 text-white font-bold py-3 px-10 rounded-full text-lg transition-colors" onclick="restartQuiz()">
+      もう一度挑戦
+    </button>
+  </div>
+
+</div>
+
+<script>
+const STORAGE_KEY = 'app-factory-gestalt-principle-quiz-v1';
+
+// 各原理のSVG生成関数
+const principles = [
+  { id: 'proximity', name: '近接の原理', color: '#60a5fa' },
+  { id: 'similarity', name: '類同の原理', color: '#4ade80' },
+  { id: 'closure', name: '閉合の原理', color: '#facc15' },
+  { id: 'continuity', name: '連続の原理', color: '#fb923c' },
+  { id: 'figure-ground', name: '主体と背景の原理', color: '#f87171' },
+];
+
+function svgProximity(variant) {
+  const configs = [
+    // 3グループに分かれた点群
+    () => {
+      let dots = '';
+      [[60,80],[80,80],[70,100],[140,80],[160,80],[150,100],[220,80],[240,80],[230,100]].forEach(([x,y])=>{
+        dots += `<circle cx="${x}" cy="${y}" r="8" fill="#60a5fa"/>`;
+      });
+      return `<svg viewBox="0 0 300 180" width="260" height="156">${dots}</svg>`;
+    },
+    // 横に近い点・縦に近い点
+    () => {
+      let dots = '';
+      // 横グループ
+      [40,90,140,190,240].forEach(x=>{ dots += `<circle cx="${x}" cy="60" r="7" fill="#60a5fa"/>`; });
+      // 縦グループ（近接）
+      [150,165,180].forEach(y=>{ dots += `<circle cx="150" cy="${y}" r="7" fill="#60a5fa"/>`; });
+      return `<svg viewBox="0 0 300 200" width="260" height="174">${dots}</svg>`;
+    },
+    // 2列グループ
+    () => {
+      let dots = '';
+      [40,55,70,120,135,150,200,215,230].forEach(x=>{
+        [60,90,120].forEach(y=>{ dots += `<circle cx="${x}" cy="${y}" r="7" fill="#60a5fa"/>`; });
+      });
+      return `<svg viewBox="0 0 280 180" width="260" height="167">${dots}</svg>`;
+    },
+  ];
+  return configs[variant % configs.length]();
+}
+
+function svgSimilarity(variant) {
+  const configs = [
+    // 丸と四角が交互
+    () => {
+      let shapes = '';
+      for(let r=0;r<3;r++) for(let c=0;c<5;c++) {
+        const x=40+c*50, y=40+r*50;
+        if((r+c)%2===0) shapes += `<circle cx="${x}" cy="${y}" r="14" fill="#4ade80"/>`;
+        else shapes += `<rect x="${x-12}" y="${y-12}" width="24" height="24" fill="#f87171"/>`;
+      }
+      return `<svg viewBox="0 0 270 170" width="260" height="163">${shapes}</svg>`;
+    },
+    // 色が違う三角形と円
+    () => {
+      let s='';
+      [[60,50],[160,50],[260,50],[60,130],[160,130],[260,130]].forEach(([x,y])=>{
+        s += `<polygon points="${x},${y-20} ${x-18},${y+10} ${x+18},${y+10}" fill="#facc15"/>`;
+      });
+      [[110,50],[210,50],[110,130],[210,130]].forEach(([x,y])=>{
+        s += `<circle cx="${x}" cy="${y}" r="16" fill="#818cf8"/>`;
+      });
+      return `<svg viewBox="0 0 320 180" width="260" height="147">${s}</svg>`;
+    },
+    // 明暗の違う四角
+    () => {
+      let s='';
+      for(let r=0;r<2;r++) for(let c=0;c<5;c++){
+        const x=30+c*55,y=40+r*70;
+        const fill = (c%2===0)?'#60a5fa':'#1e3a5f';
+        s += `<rect x="${x}" y="${y}" width="35" height="35" rx="4" fill="${fill}"/>`;
+      }
+      return `<svg viewBox="0 0 300 160" width="260" height="139">${s}</svg>`;
+    },
+  ];
+  return configs[variant % configs.length]();
+}
+
+function svgClosure(variant) {
+  const configs = [
+    // 不完全な丸
+    () => `<svg viewBox="0 0 300 160" width="260" height="139">
+      <circle cx="80" cy="80" r="50" fill="none" stroke="#facc15" stroke-width="6" stroke-dasharray="200 60"/>
+      <circle cx="220" cy="80" r="50" fill="none" stroke="#facc15" stroke-width="6" stroke-dasharray="180 80"/>
+    </svg>`,
+    // パックマン的図形
+    () => `<svg viewBox="0 0 300 160" width="260" height="139">
+      <path d="M150,80 L200,40 A60,60 0 1,0 200,120 Z" fill="#facc15"/>
+      <circle cx="90" cy="80" r="45" fill="none" stroke="#facc15" stroke-width="5" stroke-dasharray="150 70"/>
+    </svg>`,
+    // 不完全な三角形
+    () => `<svg viewBox="0 0 300 180" width="260" height="156">
+      <path d="M150,30 L60,150" stroke="#facc15" stroke-width="6" stroke-linecap="round"/>
+      <path d="M60,150 L200,150" stroke="#facc15" stroke-width="6" stroke-linecap="round"/>
+      <path d="M240,150 L200,30" stroke="#facc15" stroke-width="6" stroke-linecap="round" stroke-dasharray="80 30"/>
+    </svg>`,
+  ];
+  return configs[variant % configs.length]();
+}
+
+function svgContinuity(variant) {
+  const configs = [
+    // 交差する2つの曲線
+    () => `<svg viewBox="0 0 300 160" width="260" height="139">
+      <path d="M20,80 Q80,20 150,80 Q220,140 280,80" fill="none" stroke="#fb923c" stroke-width="5" stroke-linecap="round"/>
+      <path d="M20,80 Q80,140 150,80 Q220,20 280,80" fill="none" stroke="#818cf8" stroke-width="5" stroke-linecap="round"/>
+    </svg>`,
+    // 点が曲線状に並ぶ
+    () => {
+      let dots = '';
+      for(let i=0;i<=12;i++){
+        const x=20+i*22, y=80+Math.sin(i*0.5)*40;
+        dots += `<circle cx="${x}" cy="${y}" r="7" fill="#fb923c"/>`;
+      }
+      return `<svg viewBox="0 0 300 160" width="260" height="139">${dots}</svg>`;
+    },
+    // ジグザグと直線が交差
+    () => `<svg viewBox="0 0 300 160" width="260" height="139">
+      <polyline points="20,80 60,40 100,80 140,40 180,80 220,40 280,80" fill="none" stroke="#fb923c" stroke-width="5" stroke-linejoin="round"/>
+      <line x1="20" y1="60" x2="280" y2="100" stroke="#4ade80" stroke-width="5" stroke-linecap="round"/>
+    </svg>`,
+  ];
+  return configs[variant % configs.length]();
+}
+
+function svgFigureGround(variant) {
+  const configs = [
+    // ルビンの壺風
+    () => `<svg viewBox="0 0 300 180" width="260" height="156">
+      <rect width="300" height="180" fill="#f87171"/>
+      <path d="M100,10 Q100,50 80,90 Q60,130 80,170 L100,170 Q90,140 100,110 Q115,80 115,90 Q115,80 130,90 Q140,110 150,170 L170,170 Q190,130 170,90 Q150,50 150,10 Z" fill="#1f2937"/>
+      <text x="150" y="95" text-anchor="middle" font-size="10" fill="white" opacity="0.7">壺？顔？</text>
+    </svg>`,
+    // 白黒反転図形
+    () => `<svg viewBox="0 0 300 160" width="260" height="139">
+      <rect width="300" height="160" fill="#f87171"/>
+      <rect x="0" y="60" width="100" height="40" fill="#1f2937"/>
+      <rect x="200" y="60" width="100" height="40" fill="#1f2937"/>
+      <rect x="100" y="0" width="100" height="160" fill="#1f2937"/>
+      <rect x="100" y="60" width="100" height="40" fill="#f87171"/>
+    </svg>`,
+    // 矢印図
+    () => `<svg viewBox="0 0 300 160" width="260" height="139">
+      <rect width="300" height="160" fill="#374151"/>
+      <polygon points="150,20 250,80 150,140 150,110 80,110 80,50 150,50" fill="#f87171"/>
+      <polygon points="150,20 50,80 150,140 150,110 220,110 220,50 150,50" fill="#60a5fa" opacity="0.8"/>
+      <text x="150" y="87" text-anchor="middle" font-size="10" fill="white">←→ どちらが図？</text>
+    </svg>`,
+  ];
+  return configs[variant % configs.length]();
+}
+
+// クイズデータ生成
+function buildQuestions() {
+  const principleNames = principles.map(p=>p.name);
+  const questions = [
+    // 近接
+    { p:0, svg: svgProximity(0), hint:'点の集まり方に注目', explanation:'近接の原理: 空間的に近い要素は同じグループとして知覚されます。UIでは関連要素を近くに配置することで直感的な理解を促します（Wertheimer, 1923）。' },
+    { p:0, svg: svgProximity(1), hint:'間隔の違いを観察', explanation:'近接の原理: 要素間の距離が近いほど、同じグループとして認識されやすくなります。デザインでは「ホワイトスペース」の活用で情報を整理できます。' },
+    { p:0, svg: svgProximity(2), hint:'縦・横の並びに注目', explanation:'近接の原理: 縦横の間隔差によって知覚するグループが変化します。行または列のどちらに近いかで知覚が決まります。' },
+    // 類同
+    { p:1, svg: svgSimilarity(0), hint:'形の違いに注目', explanation:'類同の原理: 形・色・大きさ・テクスチャが似た要素は同じグループとして知覚されます。Webでボタンの色統一が重要な理由です。' },
+    { p:1, svg: svgSimilarity(1), hint:'図形の種類を見比べて', explanation:'類同の原理: 同じ形状の要素同士が「まとまり」として知覚されます。この原理はアイコンセットやUIコンポーネント設計に応用されます。' },
+    { p:1, svg: svgSimilarity(2), hint:'色の濃淡を観察', explanation:'類同の原理: 色の類似性も強力なグルーピング要因です。色盲の方へのアクセシビリティ対応では形の類似性も重要です。' },
+    // 閉合
+    { p:2, svg: svgClosure(0), hint:'欠けた部分を脳が補完', explanation:'閉合の原理: 不完全な図形でも脳は自動的に補完して完全な形として知覚します。ロゴデザインで意図的な「欠け」が使われる理由です。' },
+    { p:2, svg: svgClosure(1), hint:'開いた形でも何に見える？', explanation:'閉合の原理: 人間の脳は不完全な情報を完全なパターンで補完しようとします（Pragnanz の法則）。これはトップダウン処理の典型例です。' },
+    { p:2, svg: svgClosure(2), hint:'線の端に注目して', explanation:'閉合の原理: 途切れた線でも脳は滑らかに結んで完成形を知覚します。Webローディング円などのUIでも活用されています。' },
+    // 連続
+    { p:3, svg: svgContinuity(0), hint:'交差しているのに別々の線に見える', explanation:'連続の原理: 滑らかに連続する方向に並ぶ要素は一体として知覚されます。交差点でも元の経路を「継続」して追います（Köhler, 1929）。' },
+    { p:3, svg: svgContinuity(1), hint:'点の並びが曲線に見える', explanation:'連続の原理: 点が曲線状に配置されると、連続した曲線として知覚されます。折れ線グラフやデータ可視化での自然な視線誘導に活用されます。' },
+    { p:3, svg: svgContinuity(2), hint:'2本の線が交差している', explanation:'連続の原理: 折れ線と直線が交差しても、それぞれが独立した経路として知覚されます。アイコンやロゴデザインの線画に応用されています。' },
+    // 主体と背景
+    { p:4, svg: svgFigureGround(0), hint:'図と地が反転して見える？', explanation:'主体と背景の原理（図と地）: 人間は視覚場を「前景（図）」と「背景（地）」に分離して知覚します。ルビンの壺は壺にも顔にも見える有名な例です（Rubin, 1915）。' },
+    { p:4, svg: svgFigureGround(1), hint:'どちらが前景でどちらが背景？', explanation:'主体と背景の原理: 明度・輪郭・サイズが図と地の知覚を決定します。デザインではコントラストを利用して重要な情報を前景として強調します。' },
+    { p:4, svg: svgFigureGround(2), hint:'赤と青、どちらが「図」に見える？', explanation:'主体と背景の原理: 色の使い方により図と地の関係が変わります。UIの背景色と文字色の設計は、この原理に基づきます（Nielsen Norman Group）。' },
+  ];
+
+  // シャッフル（Fisher-Yates）
+  for(let i=questions.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [questions[i],questions[j]]=[questions[j],questions[i]];
+  }
+  return questions;
+}
+
+let questions=[], currentIdx=0, score=0, answers=[], principleCorrect={0:0,1:0,2:0,3:0,4:0};
+
+function startQuiz() {
+  questions = buildQuestions();
+  currentIdx = 0; score = 0; answers = [];
+  principleCorrect = {0:0,1:0,2:0,3:0,4:0};
+  document.getElementById('screen-start').classList.add('hidden');
+  document.getElementById('screen-result').classList.add('hidden');
+  document.getElementById('screen-quiz').classList.remove('hidden');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[currentIdx];
+  document.getElementById('q-num').textContent = currentIdx+1;
+  document.getElementById('q-score').textContent = score;
+  document.getElementById('svg-container').innerHTML = q.svg;
+  document.getElementById('q-hint').textContent = q.hint ? `ヒント: ${q.hint}` : '';
+  document.getElementById('explanation-box').classList.add('hidden');
+  document.getElementById('btn-next').classList.add('hidden');
+
+  // プログレスドット
+  const dots = document.getElementById('progress-dots');
+  dots.innerHTML = questions.map((_,i) => {
+    let color = 'bg-gray-600';
+    if(i < currentIdx) color = answers[i]===questions[i].p ? 'bg-green-500' : 'bg-red-500';
+    else if(i === currentIdx) color = 'bg-purple-400';
+    return `<div class="w-2 h-2 rounded-full ${color}"></div>`;
+  }).join('');
+
+  // 選択肢生成（正解+ランダム3つ）
+  const allOpts = principles.map((_,i)=>i);
+  const wrong = allOpts.filter(i=>i!==q.p).sort(()=>Math.random()-0.5).slice(0,3);
+  const opts = [q.p, ...wrong].sort(()=>Math.random()-0.5);
+
+  const grid = document.getElementById('options-grid');
+  grid.innerHTML = opts.map(idx => `
+    <button class="option-btn bg-gray-800 hover:bg-gray-700 border-2 border-gray-700 text-gray-100 font-medium py-3 px-4 rounded-xl text-sm transition-colors"
+      onclick="selectAnswer(${idx})"
+      aria-label="${principles[idx].name}を選択">
+      <span style="color:${principles[idx].color}">●</span> ${principles[idx].name}
+    </button>
+  `).join('');
+}
+
+function selectAnswer(selected) {
+  const q = questions[currentIdx];
+  answers.push(selected);
+
+  // ボタン無効化 & 色付け
+  document.querySelectorAll('.option-btn').forEach(btn => {
+    btn.disabled = true;
+    const btnIdx = parseInt(btn.getAttribute('onclick').match(/\d+/)[0]);
+    if(btnIdx === q.p) btn.classList.add('correct');
+    else if(btnIdx === selected && selected !== q.p) btn.classList.add('wrong');
+  });
+
+  if(selected === q.p) {
+    score++;
+    principleCorrect[q.p]++;
+    document.getElementById('q-score').textContent = score;
+  }
+
+  // 解説表示
+  document.getElementById('exp-title').textContent = selected===q.p ? '✅ 正解！' : `❌ 不正解 — 正解: ${principles[q.p].name}`;
+  document.getElementById('exp-text').textContent = q.explanation;
+  document.getElementById('explanation-box').classList.remove('hidden');
+  document.getElementById('btn-next').textContent = currentIdx < questions.length-1 ? '次の問題 →' : '結果を見る';
+  document.getElementById('btn-next').classList.remove('hidden');
+}
+
+function nextQuestion() {
+  currentIdx++;
+  if(currentIdx >= questions.length) showResult();
+  else renderQuestion();
+}
+
+function showResult() {
+  document.getElementById('screen-quiz').classList.add('hidden');
+  document.getElementById('screen-result').classList.remove('hidden');
+  document.getElementById('final-score').textContent = score;
+  document.getElementById('result-bar').style.width = `${Math.round(score/15*100)}%`;
+
+  const pct = score/15;
+  const msgs = ['もう一度チャレンジしてみましょう！','基礎は理解できています','なかなかの知識です！','素晴らしい！','全問正解！ゲシュタルト達人です！'];
+  document.getElementById('result-msg').textContent = msgs[pct<0.4?0:pct<0.6?1:pct<0.8?2:pct<1?3:4];
+
+  if(score===15) document.getElementById('badge-master').classList.remove('hidden');
+  else document.getElementById('badge-master').classList.add('hidden');
+
+  // 原理別内訳
+  const principleCount={0:0,1:0,2:0,3:0,4:0};
+  questions.forEach(q=>principleCount[q.p]++);
+  document.getElementById('breakdown').innerHTML = principles.map((p,i)=>{
+    const total=principleCount[i]||3, correct=principleCorrect[i];
+    const w=Math.round(correct/total*100);
+    return `<div>
+      <div class="flex justify-between mb-1"><span style="color:${p.color}">${p.name}</span><span>${correct}/${total}</span></div>
+      <div class="w-full bg-gray-700 rounded-full h-2"><div class="h-2 rounded-full" style="width:${w}%;background:${p.color}"></div></div>
+    </div>`;
+  }).join('');
+
+  // 保存
+  const prev = JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');
+  const best = Math.max(score, prev.bestScore||0);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ bestScore:best, lastScore:score, lastDate:new Date().toLocaleDateString('ja-JP'), badge:best===15 }));
+}
+
+function restartQuiz() {
+  document.getElementById('screen-result').classList.add('hidden');
+  document.getElementById('badge-master').classList.add('hidden');
+  startQuiz();
+}
+
+// 初期化：過去成績表示
+window.addEventListener('load', () => {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');
+  if(saved.lastScore !== undefined) {
+    document.getElementById('past-record').classList.remove('hidden');
+    document.getElementById('past-score').textContent = `${saved.lastScore}/15点（${saved.lastDate}）${saved.badge?'🏆':''}`;
+  }
+});
+</script>
+</body>
+</html>
